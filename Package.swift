@@ -35,8 +35,8 @@ let products: [Product] = [
 
 let dependencies: [Package.Dependency] = [
   .package(
-    url: "https://github.com/apple/swift-collections.git",
-    from: "1.1.3"
+    url: "https://github.com/candlefinance/swift-collections.git",
+    from: "1.1.4-candle"
   ),
 
   // Test-only dependencies:
