@@ -26,47 +26,27 @@ public import Musl  // should be @usableFromInline
 #endif
 
 @available(gRPCSwift 2.0, *)
-@usableFromInline
 struct RetryDelaySequence: Sequence {
-  @usableFromInline
   typealias Element = Duration
-
-  @usableFromInline
   let policy: RetryPolicy
-
-  @inlinable
   init(policy: RetryPolicy) {
     self.policy = policy
   }
-
-  @inlinable
   func makeIterator() -> Iterator {
     Iterator(policy: self.policy)
   }
-
-  @usableFromInline
   struct Iterator: IteratorProtocol {
-    @usableFromInline
     let policy: RetryPolicy
-    @usableFromInline
     private(set) var n = 1
-
-    @inlinable
     init(policy: RetryPolicy) {
       self.policy = policy
     }
-
-    @inlinable
     var _initialBackoffSeconds: Double {
       Self._durationToTimeInterval(self.policy.initialBackoff)
     }
-
-    @inlinable
     var _maxBackoffSeconds: Double {
       Self._durationToTimeInterval(self.policy.maxBackoff)
     }
-
-    @inlinable
     mutating func next() -> Duration? {
       defer { self.n += 1 }
 
@@ -79,8 +59,6 @@ struct RetryDelaySequence: Sequence {
 
       return Self._timeIntervalToDuration(randomisedBackoff)
     }
-
-    @inlinable
     static func _timeIntervalToDuration(_ seconds: Double) -> Duration {
       let secondsComponent = Int64(seconds)
       let attoseconds = (seconds - Double(secondsComponent)) * 1e18
@@ -90,8 +68,6 @@ struct RetryDelaySequence: Sequence {
         attosecondsComponent: attosecondsComponent
       )
     }
-
-    @inlinable
     static func _durationToTimeInterval(_ duration: Duration) -> Double {
       var seconds = Double(duration.components.seconds)
       seconds += (Double(duration.components.attoseconds) / 1e18)

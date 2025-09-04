@@ -13,34 +13,22 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
-@usableFromInline
 @available(gRPCSwift 2.0, *)
 struct MapRPCWriter<
   Value: Sendable,
   Mapped: Sendable,
   Base: RPCWriterProtocol<Mapped>
 >: RPCWriterProtocol {
-  @usableFromInline
   typealias Element = Value
-
-  @usableFromInline
   let base: Base
-  @usableFromInline
   let transform: @Sendable (Value) throws -> Mapped
-
-  @inlinable
   init(base: Base, transform: @escaping @Sendable (Value) throws -> Mapped) {
     self.base = base
     self.transform = transform
   }
-
-  @inlinable
   func write(_ element: Element) async throws {
     try await self.base.write(self.transform(element))
   }
-
-  @inlinable
   func write(contentsOf elements: some Sequence<Value>) async throws {
     let transformed = try elements.lazy.map { try self.transform($0) }
     try await self.base.write(contentsOf: transformed)
@@ -49,7 +37,6 @@ struct MapRPCWriter<
 
 @available(gRPCSwift 2.0, *)
 extension RPCWriter {
-  @inlinable
   static func map<Mapped>(
     into writer: some RPCWriterProtocol<Mapped>,
     transform: @Sendable @escaping (Element) throws -> Mapped

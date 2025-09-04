@@ -15,7 +15,6 @@
  */
 
 @available(gRPCSwift 2.0, *)
-@usableFromInline
 internal enum ClientStreamExecutor {
   /// Execute a request on the stream executor.
   ///
@@ -28,7 +27,6 @@ internal enum ClientStreamExecutor {
   ///   - deserializer: A response deserializer.
   ///   - stream: The stream to execute the RPC on.
   /// - Returns: A streamed response.
-  @inlinable
   static func execute<Input: Sendable, Output: Sendable, Bytes: GRPCContiguousBytes>(
     in group: inout TaskGroup<Void>,
     request: StreamingClientRequest<Input>,
@@ -86,7 +84,7 @@ internal enum ClientStreamExecutor {
     }
   }
 
-  @inlinable  // would be private
+  // would be private
   static func _processRequest<Outbound, Bytes: GRPCContiguousBytes>(
     on stream: some ClosableRPCWriterProtocol<RPCRequestPart<Bytes>>,
     request: StreamingClientRequest<Outbound>,
@@ -106,8 +104,6 @@ internal enum ClientStreamExecutor {
       await stream.finish(throwing: error)
     }
   }
-
-  @usableFromInline
   enum OnFirstResponsePart<Bytes: GRPCContiguousBytes>: Sendable {
     case metadata(
       Metadata,
@@ -117,7 +113,7 @@ internal enum ClientStreamExecutor {
     case failed(RPCError)
   }
 
-  @inlinable  // would be private
+  // would be private
   static func _waitForFirstResponsePart<Bytes: GRPCContiguousBytes>(
     on stream: RPCAsyncSequence<RPCResponsePart<Bytes>, any Error>
   ) async -> OnFirstResponsePart<Bytes> {
@@ -169,8 +165,6 @@ internal enum ClientStreamExecutor {
       return .failed(error)
     }
   }
-
-  @usableFromInline
   struct RawBodyPartToMessageSequence<
     Base: AsyncSequence<RPCResponsePart<Bytes>, Failure>,
     Bytes: GRPCContiguousBytes,
@@ -178,42 +172,24 @@ internal enum ClientStreamExecutor {
     Deserializer: MessageDeserializer<Message>,
     Failure: Error
   >: AsyncSequence, Sendable where Base: Sendable {
-    @usableFromInline
     typealias Element = AsyncIterator.Element
-
-    @usableFromInline
     let base: Base
-    @usableFromInline
     let deserializer: Deserializer
-
-    @inlinable
     init(base: Base, deserializer: Deserializer) {
       self.base = base
       self.deserializer = deserializer
     }
-
-    @inlinable
     func makeAsyncIterator() -> AsyncIterator {
       AsyncIterator(base: self.base.makeAsyncIterator(), deserializer: self.deserializer)
     }
-
-    @usableFromInline
     struct AsyncIterator: AsyncIteratorProtocol {
-      @usableFromInline
       typealias Element = StreamingClientResponse<Message>.Contents.BodyPart
-
-      @usableFromInline
       var base: Base.AsyncIterator
-      @usableFromInline
       let deserializer: Deserializer
-
-      @inlinable
       init(base: Base.AsyncIterator, deserializer: Deserializer) {
         self.base = base
         self.deserializer = deserializer
       }
-
-      @inlinable
       mutating func next(
         isolation actor: isolated (any Actor)?
       ) async throws(any Error) -> StreamingClientResponse<Message>.Contents.BodyPart? {
@@ -242,8 +218,6 @@ internal enum ClientStreamExecutor {
           }
         }
       }
-
-      @inlinable
       mutating func next() async throws -> StreamingClientResponse<Message>.Contents.BodyPart? {
         try await self.next(isolation: nil)
       }

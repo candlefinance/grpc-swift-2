@@ -21,7 +21,6 @@ extension TaskGroup {
   /// - Parameter operation: The task to add to the group.
   /// - Returns: A handle which can be used to cancel the task without cancelling the rest of
   ///     the group.
-  @inlinable
   mutating func addCancellableTask(
     _ operation: @Sendable @escaping () async -> ChildTaskResult
   ) -> CancellableTaskHandle {
@@ -56,8 +55,6 @@ extension TaskGroup {
 
     return CancellableTaskHandle(continuation: signal.continuation)
   }
-
-  @usableFromInline
   enum _ResultOrCancelled: Sendable {
     case result(ChildTaskResult)
     case cancelled
@@ -65,17 +62,11 @@ extension TaskGroup {
 }
 
 @available(gRPCSwift 2.0, *)
-@usableFromInline
 struct CancellableTaskHandle: Sendable {
-  @usableFromInline
   private(set) var continuation: AsyncStream<Void>.Continuation
-
-  @inlinable
   init(continuation: AsyncStream<Void>.Continuation) {
     self.continuation = continuation
   }
-
-  @inlinable
   func cancel() {
     self.continuation.finish()
   }

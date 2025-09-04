@@ -18,7 +18,6 @@ public import Synchronization  // would be internal but for usableFromInline
 
 @available(gRPCSwift 2.0, *)
 extension ClientRPCExecutor {
-  @usableFromInline
   struct HedgingExecutor<
     Transport: ClientTransport,
     Input: Sendable,
@@ -26,22 +25,13 @@ extension ClientRPCExecutor {
     Serializer: MessageSerializer,
     Deserializer: MessageDeserializer
   >: Sendable where Serializer.Message == Input, Deserializer.Message == Output {
-    @usableFromInline
     let transport: Transport
-    @usableFromInline
     let policy: HedgingPolicy
-    @usableFromInline
     let deadline: ContinuousClock.Instant?
-    @usableFromInline
     let interceptors: [any ClientInterceptor]
-    @usableFromInline
     let serializer: Serializer
-    @usableFromInline
     let deserializer: Deserializer
-    @usableFromInline
     let bufferSize: Int
-
-    @inlinable
     init(
       transport: Transport,
       policy: HedgingPolicy,
@@ -64,7 +54,6 @@ extension ClientRPCExecutor {
 
 @available(gRPCSwift 2.0, *)
 extension ClientRPCExecutor.HedgingExecutor {
-  @inlinable
   func execute<R: Sendable>(
     request: StreamingClientRequest<Input>,
     method: MethodDescriptor,
@@ -145,8 +134,6 @@ extension ClientRPCExecutor.HedgingExecutor {
 
     return try result.get()
   }
-
-  @inlinable
   func executeAttempt<R: Sendable>(
     request: StreamingClientRequest<Input>,
     method: MethodDescriptor,
@@ -309,8 +296,6 @@ extension ClientRPCExecutor.HedgingExecutor {
       }
     }
   }
-
-  @inlinable
   func _startAttempt<R: Sendable>(
     request: StreamingClientRequest<Input>,
     method: MethodDescriptor,
@@ -426,42 +411,26 @@ extension ClientRPCExecutor.HedgingExecutor {
       return .noStreamAvailable(error)
     }
   }
-
-  @usableFromInline
   final class SharedState: Sendable {
-    @usableFromInline
     let state: Mutex<State>
-
-    @inlinable
     init(policy: HedgingPolicy) {
       self.state = Mutex(State(policy: policy))
     }
-
-    @inlinable
     func withState<ReturnType: Sendable>(_ body: (inout State) -> ReturnType) -> ReturnType {
       self.state.withLock {
         body(&$0)
       }
     }
   }
-
-  @usableFromInline
   struct State: Sendable {
-    @usableFromInline
     let _maxAttempts: Int
-    @usableFromInline
     private(set) var attempt: Int
-    @usableFromInline
     private(set) var hasUsableResponse: Bool
-
-    @inlinable
     init(policy: HedgingPolicy) {
       self._maxAttempts = policy.maxAttempts
       self.attempt = 1
       self.hasUsableResponse = false
     }
-
-    @inlinable
     mutating func receivedUsableResponse() -> Bool {
       if self.hasUsableResponse {
         return false
@@ -470,22 +439,14 @@ extension ClientRPCExecutor.HedgingExecutor {
         return true
       }
     }
-
-    @usableFromInline
     struct NextAttemptResult: Sendable {
-      @usableFromInline
       var nextAttempt: Int
-      @usableFromInline
       var scheduleNext: Bool
-
-      @inlinable
       init(nextAttempt: Int, scheduleNext: Bool) {
         self.nextAttempt = nextAttempt
         self.scheduleNext = scheduleNext
       }
     }
-
-    @inlinable
     mutating func nextAttemptNumber() -> NextAttemptResult? {
       if self.hasUsableResponse || self.attempt > self._maxAttempts {
         return nil
@@ -499,33 +460,21 @@ extension ClientRPCExecutor.HedgingExecutor {
       }
     }
   }
-
-  @usableFromInline
   struct ScheduledState {
-    @usableFromInline
     var _handle: CancellableTaskHandle?
-    @usableFromInline
     var _isPushback: Bool
-
-    @inlinable
     var hasPushbackHandle: Bool {
       self._handle != nil && self._isPushback
     }
-
-    @inlinable
     init() {
       self._handle = nil
       self._isPushback = false
     }
-
-    @inlinable
     mutating func cancel() {
       self._handle?.cancel()
       self._handle = nil
       self._isPushback = false
     }
-
-    @inlinable
     mutating func schedule<R>(
       in group: inout TaskGroup<_HedgingAttemptTaskResult<R, Output>>,
       pushback: Bool,
@@ -546,7 +495,6 @@ extension ClientRPCExecutor.HedgingExecutor {
 }
 
 @available(gRPCSwift 2.0, *)
-@usableFromInline
 enum _HedgingTaskResult<R: Sendable>: Sendable {
   case rpcHandled(Result<R, any Error>)
   case finishedRequest(Result<Void, any Error>)
@@ -554,20 +502,15 @@ enum _HedgingTaskResult<R: Sendable>: Sendable {
 }
 
 @available(gRPCSwift 2.0, *)
-@usableFromInline
 enum _HedgingAttemptTaskResult<R: Sendable, Output: Sendable>: Sendable {
   case attemptPicked(Bool)
   case attemptCompleted(AttemptResult)
   case scheduledAttemptFired(ScheduleEvent)
-
-  @usableFromInline
   enum AttemptResult: Sendable {
     case unusableResponse(StreamingClientResponse<Output>, Metadata.RetryPushback?)
     case usableResponse(Result<R, any Error>)
     case noStreamAvailable(any Error)
   }
-
-  @usableFromInline
   enum ScheduleEvent: Sendable {
     case ran
     case cancelled

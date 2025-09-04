@@ -16,7 +16,6 @@
 
 @available(gRPCSwift 2.0, *)
 extension BroadcastAsyncSequence.Source: ClosableRPCWriterProtocol {
-  @inlinable
   func write(contentsOf elements: some Sequence<Element>) async throws {
     for element in elements {
       try await self.write(element)

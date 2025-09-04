@@ -16,7 +16,6 @@
 
 @available(gRPCSwift 2.0, *)
 extension Metadata {
-  @inlinable
   var previousRPCAttempts: Int? {
     get {
       self.firstString(forKey: .previousRPCAttempts).flatMap { Int($0) }
@@ -29,15 +28,11 @@ extension Metadata {
       }
     }
   }
-
-  @inlinable
   var retryPushback: RetryPushback? {
     return self.firstString(forKey: .retryPushbackMs).map {
       RetryPushback(milliseconds: $0)
     }
   }
-
-  @inlinable
   var timeout: Duration? {
     get {
       self.firstString(forKey: .timeout).flatMap { Timeout(decoding: $0)?.duration }
@@ -54,24 +49,17 @@ extension Metadata {
 
 @available(gRPCSwift 2.0, *)
 extension Metadata {
-  @usableFromInline
   enum GRPCKey: String, Sendable, Hashable {
     case timeout = "grpc-timeout"
     case retryPushbackMs = "grpc-retry-pushback-ms"
     case previousRPCAttempts = "grpc-previous-rpc-attempts"
   }
-
-  @inlinable
   func firstString(forKey key: GRPCKey) -> String? {
     self[stringValues: key.rawValue].first(where: { _ in true })
   }
-
-  @inlinable
   mutating func replaceOrAddString(_ value: String, forKey key: GRPCKey) {
     self.replaceOrAddString(value, forKey: key.rawValue)
   }
-
-  @inlinable
   mutating func removeAllValues(forKey key: GRPCKey) {
     self.removeAllValues(forKey: key.rawValue)
   }
@@ -79,12 +67,9 @@ extension Metadata {
 
 @available(gRPCSwift 2.0, *)
 extension Metadata {
-  @usableFromInline
   enum RetryPushback: Hashable, Sendable {
     case retryAfter(Duration)
     case stopRetrying
-
-    @inlinable
     init(milliseconds value: String) {
       if let milliseconds = Int64(value), milliseconds >= 0 {
         let (seconds, remainingMilliseconds) = milliseconds.quotientAndRemainder(dividingBy: 1000)

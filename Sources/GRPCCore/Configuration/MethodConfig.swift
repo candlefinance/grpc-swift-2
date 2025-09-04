@@ -148,7 +148,6 @@ public struct MethodConfig: Hashable, Sendable {
 /// Whether an RPC should be retried or hedged.
 @available(gRPCSwift 2.0, *)
 public struct RPCExecutionPolicy: Hashable, Sendable {
-  @usableFromInline
   enum Wrapped: Hashable, Sendable {
     /// Policy for retrying an RPC.
     ///
@@ -160,8 +159,6 @@ public struct RPCExecutionPolicy: Hashable, Sendable {
     /// See ``HedgingPolicy`` for more details.
     case hedge(HedgingPolicy)
   }
-
-  @usableFromInline
   let wrapped: Wrapped
 
   private init(_ wrapped: Wrapped) {

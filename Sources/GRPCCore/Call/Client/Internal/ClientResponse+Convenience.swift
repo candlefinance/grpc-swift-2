@@ -95,7 +95,6 @@ extension StreamingClientResponse {
   /// - Parameters:
   ///   - status: The status received from the server.
   ///   - metadata: The metadata received from the server.
-  @inlinable
   init(status: Status, metadata: Metadata) {
     if let error = RPCError(status: status, metadata: metadata) {
       self.accepted = .failure(error)
@@ -111,7 +110,6 @@ extension StreamingClientResponse {
   ///
   /// - Parameter transform: The function to transform each message with.
   /// - Returns: The new response.
-  @inlinable
   func map<Mapped>(
     _ transform: @escaping @Sendable (Message) throws -> Mapped
   ) -> StreamingClientResponse<Mapped> {

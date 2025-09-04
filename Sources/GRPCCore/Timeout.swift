@@ -22,7 +22,6 @@ internal import Dispatch
 /// one of ``Timeout/Unit`` (hours, minutes, seconds, milliseconds, microseconds or nanoseconds).
 ///
 /// Timeouts must be positive and at most 8-digits long.
-@usableFromInline
 @available(gRPCSwift 2.0, *)
 struct Timeout: CustomStringConvertible, Hashable, Sendable {
   /// Possible units for a ``Timeout``.
@@ -40,8 +39,6 @@ struct Timeout: CustomStringConvertible, Hashable, Sendable {
 
   private let amount: Int64
   private let unit: Unit
-
-  @usableFromInline
   var duration: Duration {
     Duration(amount: amount, unit: unit)
   }
@@ -51,13 +48,9 @@ struct Timeout: CustomStringConvertible, Hashable, Sendable {
   var wireEncoding: String {
     "\(amount)\(unit.rawValue)"
   }
-
-  @usableFromInline
   var description: String {
     return self.wireEncoding
   }
-
-  @usableFromInline
   init?(decoding value: String) {
     guard (2 ... 8).contains(value.count) else {
       return nil
@@ -86,7 +79,6 @@ struct Timeout: CustomStringConvertible, Hashable, Sendable {
   /// given the smallest unit we have is whole nanoseconds, we cannot represent it. Same when converting
   /// for instance, milliseconds to seconds. In these scenarios, we'll round to the closest whole number in
   /// the target unit.
-  @usableFromInline
   init(duration: Duration) {
     let (seconds, attoseconds) = duration.components
 

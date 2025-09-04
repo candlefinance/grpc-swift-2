@@ -18,7 +18,6 @@ extension Result {
   /// Like `Result(catching:)`, but `async`.
   ///
   /// - Parameter body: An `async` closure to catch the result of.
-  @inlinable
   @available(gRPCSwift 2.0, *)
   init(catching body: () async throws(Failure) -> Success) async {
     do {
@@ -35,7 +34,6 @@ extension Result {
   /// - Parameters:
   ///   - errorType: The type of error to cast to.
   ///   - buildError: A closure which constructs the desired error if the cast fails.
-  @inlinable
   @available(gRPCSwift 2.0, *)
   func castError<NewError: Error>(
     to errorType: NewError.Type = NewError.self,
@@ -51,7 +49,6 @@ extension Result {
   /// If the cast or conversion is not possible then the provided closure is used to create an error of the given type.
   ///
   /// - Parameter buildError: A closure which constructs the desired error if conversion is not possible.
-  @inlinable
   @available(gRPCSwift 2.0, *)
   func castOrConvertRPCError(
     or buildError: (any Error) -> RPCError

@@ -18,7 +18,6 @@
 extension ClientRPCExecutor {
   /// An executor for requests which doesn't apply retries or hedging. The request has just one
   /// attempt at execution.
-  @usableFromInline
   struct OneShotExecutor<
     Transport: ClientTransport,
     Input: Sendable,
@@ -26,18 +25,11 @@ extension ClientRPCExecutor {
     Serializer: MessageSerializer,
     Deserializer: MessageDeserializer
   >: Sendable where Serializer.Message == Input, Deserializer.Message == Output {
-    @usableFromInline
     let transport: Transport
-    @usableFromInline
     let deadline: ContinuousClock.Instant?
-    @usableFromInline
     let interceptors: [any ClientInterceptor]
-    @usableFromInline
     let serializer: Serializer
-    @usableFromInline
     let deserializer: Deserializer
-
-    @inlinable
     init(
       transport: Transport,
       deadline: ContinuousClock.Instant?,
@@ -56,7 +48,6 @@ extension ClientRPCExecutor {
 
 @available(gRPCSwift 2.0, *)
 extension ClientRPCExecutor.OneShotExecutor {
-  @inlinable
   func execute<R: Sendable>(
     request: StreamingClientRequest<Input>,
     method: MethodDescriptor,
@@ -92,7 +83,6 @@ extension ClientRPCExecutor.OneShotExecutor {
 
 @available(gRPCSwift 2.0, *)
 extension ClientRPCExecutor.OneShotExecutor {
-  @inlinable
   func _execute<R: Sendable>(
     request: StreamingClientRequest<Input>,
     method: MethodDescriptor,
@@ -133,7 +123,6 @@ extension ClientRPCExecutor.OneShotExecutor {
 }
 
 @available(gRPCSwift 2.0, *)
-@inlinable
 func withDeadline<Result: Sendable>(
   _ deadline: ContinuousClock.Instant,
   execute: @Sendable @escaping () async -> Result
@@ -174,7 +163,6 @@ func withDeadline<Result: Sendable>(
 }
 
 @available(gRPCSwift 2.0, *)
-@usableFromInline
 enum _DeadlineChildTaskResult<Value: Sendable>: Sendable {
   case deadlinePassed
   case timeoutCancelled

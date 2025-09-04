@@ -15,12 +15,8 @@
  */
 
 @available(gRPCSwift 2.0, *)
-@usableFromInline
 struct UnsafeTransfer<Wrapped> {
-  @usableFromInline
   var wrappedValue: Wrapped
-
-  @inlinable
   init(_ wrappedValue: Wrapped) {
     self.wrappedValue = wrappedValue
   }

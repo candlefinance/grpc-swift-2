@@ -50,8 +50,6 @@ public struct ConditionalInterceptor<Interceptor: Sendable>: Sendable {
     public static func methods(_ methods: Set<MethodDescriptor>) -> Self {
       Self(wrapped: .methods(methods))
     }
-
-    @usableFromInline
     package func applies(to descriptor: MethodDescriptor) -> Bool {
       switch self.wrapped {
       case .all:
@@ -68,8 +66,6 @@ public struct ConditionalInterceptor<Interceptor: Sendable>: Sendable {
 
   /// The interceptor.
   public let interceptor: Interceptor
-
-  @usableFromInline
   internal let subject: Subject
 
   fileprivate init(interceptor: Interceptor, subject: Subject) {
@@ -80,7 +76,6 @@ public struct ConditionalInterceptor<Interceptor: Sendable>: Sendable {
   /// Returns whether this ``ClientInterceptorPipelineOperation`` applies to the given `descriptor`.
   /// - Parameter descriptor: A ``MethodDescriptor`` for which to test whether this interceptor applies.
   /// - Returns: `true` if this interceptor applies to the given `descriptor`, or `false` otherwise.
-  @inlinable
   internal func applies(to descriptor: MethodDescriptor) -> Bool {
     self.subject.applies(to: descriptor)
   }

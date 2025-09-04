@@ -31,13 +31,9 @@ public import Synchronization  // should be @usableFromInline
 ///
 /// The expectation is that the number of subscribers will be low; for retries there will be at most
 /// one subscriber at a time, for hedging there may be at most five subscribers at a time.
-@usableFromInline
 @available(gRPCSwift 2.0, *)
 struct BroadcastAsyncSequence<Element: Sendable>: Sendable, AsyncSequence {
-  @usableFromInline
   let _storage: _BroadcastSequenceStorage<Element>
-
-  @inlinable
   init(_storage: _BroadcastSequenceStorage<Element>) {
     self._storage = _storage
   }
@@ -48,7 +44,6 @@ struct BroadcastAsyncSequence<Element: Sendable>: Sendable, AsyncSequence {
   ///   - elementType: The type of element this sequence produces.
   ///   - bufferSize: The number of elements this sequence may store.
   /// - Returns: A stream and continuation.
-  @inlinable
   static func makeStream(
     of elementType: Element.Type = Element.self,
     bufferSize: Int
@@ -58,8 +53,6 @@ struct BroadcastAsyncSequence<Element: Sendable>: Sendable, AsyncSequence {
     let continuation = Self.Source(_storage: storage)
     return (stream, continuation)
   }
-
-  @inlinable
   func makeAsyncIterator() -> AsyncIterator {
     let id = self._storage.subscribe()
     return AsyncIterator(_storage: _storage, id: id)
@@ -70,7 +63,6 @@ struct BroadcastAsyncSequence<Element: Sendable>: Sendable, AsyncSequence {
   ///
   /// This function can return `false` if there are active subscribers or the internal buffer no
   /// longer contains the first element in the sequence.
-  @inlinable
   var isKnownSafeForNextSubscriber: Bool {
     self._storage.isKnownSafeForNextSubscriber
   }
@@ -78,7 +70,6 @@ struct BroadcastAsyncSequence<Element: Sendable>: Sendable, AsyncSequence {
   /// Invalidates all active subscribers.
   ///
   /// Any active subscriber will receive an error the next time they attempt to consume an element.
-  @inlinable
   func invalidateAllSubscriptions() {
     self._storage.invalidateAllSubscriptions()
   }
@@ -88,14 +79,9 @@ struct BroadcastAsyncSequence<Element: Sendable>: Sendable, AsyncSequence {
 
 @available(gRPCSwift 2.0, *)
 extension BroadcastAsyncSequence {
-  @usableFromInline
   struct AsyncIterator: AsyncIteratorProtocol {
-    @usableFromInline
     let _storage: _BroadcastSequenceStorage<Element>
-    @usableFromInline
     let _subscriberID: _BroadcastSequenceStateMachine<Element>.Subscriptions.ID
-
-    @inlinable
     init(
       _storage: _BroadcastSequenceStorage<Element>,
       id: _BroadcastSequenceStateMachine<Element>.Subscriptions.ID
@@ -103,8 +89,6 @@ extension BroadcastAsyncSequence {
       self._storage = _storage
       self._subscriberID = id
     }
-
-    @inlinable
     mutating func next() async throws -> Element? {
       try await self._storage.nextElement(forSubscriber: self._subscriberID)
     }
@@ -115,39 +99,25 @@ extension BroadcastAsyncSequence {
 
 @available(gRPCSwift 2.0, *)
 extension BroadcastAsyncSequence {
-  @usableFromInline
   struct Source: Sendable {
-    @usableFromInline
     let _storage: _BroadcastSequenceStorage<Element>
-
-    @usableFromInline
     init(_storage: _BroadcastSequenceStorage<Element>) {
       self._storage = _storage
     }
-
-    @inlinable
     func write(_ element: Element) async throws {
       try await self._storage.yield(element)
     }
-
-    @inlinable
     func finish(with result: Result<Void, any Error>) {
       self._storage.finish(result)
     }
-
-    @inlinable
     func finish() {
       self.finish(with: .success(()))
     }
-
-    @inlinable
     func finish(throwing error: any Error) {
       self.finish(with: .failure(error))
     }
   }
 }
-
-@usableFromInline
 @available(gRPCSwift 2.0, *)
 enum BroadcastAsyncSequenceError: Error {
   /// The consumer was too slow.
@@ -157,14 +127,9 @@ enum BroadcastAsyncSequenceError: Error {
 }
 
 // MARK: - Storage
-
-@usableFromInline
 @available(gRPCSwift 2.0, *)
 final class _BroadcastSequenceStorage<Element: Sendable>: Sendable {
-  @usableFromInline
   let _state: Mutex<_BroadcastSequenceStateMachine<Element>>
-
-  @inlinable
   init(bufferSize: Int) {
     self._state = Mutex(_BroadcastSequenceStateMachine(bufferSize: bufferSize))
   }
@@ -188,7 +153,6 @@ final class _BroadcastSequenceStorage<Element: Sendable>: Sendable {
   /// Yield a single element to the stream. Suspends if the stream's buffer is full.
   ///
   /// - Parameter element: The element to write.
-  @inlinable
   func yield(_ element: Element) async throws {
     let onYield = self._state.withLock { state in state.yield(element) }
 
@@ -234,7 +198,6 @@ final class _BroadcastSequenceStorage<Element: Sendable>: Sendable {
   /// Indicate that no more values will be produced.
   ///
   /// - Parameter result: Whether the stream is finishing cleanly or because of an error.
-  @inlinable
   func finish(_ result: Result<Void, any Error>) {
     let action = self._state.withLock { state in state.finish(result: result) }
     switch action {
@@ -251,7 +214,6 @@ final class _BroadcastSequenceStorage<Element: Sendable>: Sendable {
   /// Create a subscription to the stream.
   ///
   /// - Returns: Returns a unique subscription ID.
-  @inlinable
   func subscribe() -> _BroadcastSequenceStateMachine<Element>.Subscriptions.ID {
     self._state.withLock { $0.subscribe() }
   }
@@ -260,7 +222,6 @@ final class _BroadcastSequenceStorage<Element: Sendable>: Sendable {
   ///
   /// - Parameter id: The ID of the subscriber requesting the element.
   /// - Returns: The next element or `nil` if the stream has been terminated.
-  @inlinable
   func nextElement(
     forSubscriber id: _BroadcastSequenceStateMachine<Element>.Subscriptions.ID
   ) async throws -> Element? {
@@ -305,7 +266,6 @@ final class _BroadcastSequenceStorage<Element: Sendable>: Sendable {
 
   /// Returns true if it's guaranteed that the next subscriber may join and safely begin consuming
   /// elements.
-  @inlinable
   var isKnownSafeForNextSubscriber: Bool {
     self._state.withLock { state in
       state.nextSubscriptionIsValid
@@ -313,7 +273,6 @@ final class _BroadcastSequenceStorage<Element: Sendable>: Sendable {
   }
 
   /// Invalidates all active subscriptions.
-  @inlinable
   func invalidateAllSubscriptions() {
     let action = self._state.withLock { state in
       state.invalidateAllSubscriptions()
@@ -329,29 +288,17 @@ final class _BroadcastSequenceStorage<Element: Sendable>: Sendable {
 }
 
 // MARK: - State machine
-
-@usableFromInline
 @available(gRPCSwift 2.0, *)
 struct _BroadcastSequenceStateMachine<Element: Sendable>: Sendable {
-  @usableFromInline
   typealias ConsumerContinuation = CheckedContinuation<Element?, any Error>
-  @usableFromInline
   typealias ProducerContinuation = CheckedContinuation<Void, any Error>
-
-  @usableFromInline
   struct ConsumerContinuations {
-    @usableFromInline
     var continuations: _OneOrMany<ConsumerContinuation>
-    @usableFromInline
     var result: Result<Element?, any Error>
-
-    @inlinable
     init(continuations: _OneOrMany<ConsumerContinuation>, result: Result<Element?, any Error>) {
       self.continuations = continuations
       self.result = result
     }
-
-    @inlinable
     func resume() {
       switch self.continuations {
       case .one(let continuation):
@@ -363,29 +310,19 @@ struct _BroadcastSequenceStateMachine<Element: Sendable>: Sendable {
       }
     }
   }
-
-  @usableFromInline
   struct ProducerContinuations {
-    @usableFromInline
     var continuations: [ProducerContinuation]
-    @usableFromInline
     var result: Result<Void, any Error>
-
-    @inlinable
     init(continuations: [ProducerContinuation], result: Result<Void, any Error>) {
       self.continuations = continuations
       self.result = result
     }
-
-    @inlinable
     func resume() {
       for continuation in self.continuations {
         continuation.resume(with: self.result)
       }
     }
   }
-
-  @usableFromInline
   enum State: Sendable {
     /// No subscribers and no elements have been produced.
     case initial(Initial)
@@ -397,44 +334,28 @@ struct _BroadcastSequenceStateMachine<Element: Sendable>: Sendable {
     case finished(Finished)
     /// Temporary state to avoid CoWs.
     case _modifying
-
-    @inlinable
     init(bufferSize: Int) {
       self = .initial(Initial(bufferSize: bufferSize))
     }
-
-    @usableFromInline
     struct Initial: Sendable {
-      @usableFromInline
       let bufferSize: Int
-
-      @inlinable
       init(bufferSize: Int) {
         self.bufferSize = bufferSize
       }
     }
-
-    @usableFromInline
     struct Subscribed: Sendable {
       /// Active subscriptions.
-      @usableFromInline
       var subscriptions: _BroadcastSequenceStateMachine<Element>.Subscriptions
       /// Subscriptions to fail and remove when they next request an element.
-      @usableFromInline
       var subscriptionsToDrop: [_BroadcastSequenceStateMachine<Element>.Subscriptions.ID]
 
       /// The maximum size of the element buffer.
-      @usableFromInline
       let bufferSize: Int
-
-      @inlinable
       init(from state: Initial) {
         self.subscriptions = Subscriptions()
         self.subscriptionsToDrop = []
         self.bufferSize = state.bufferSize
       }
-
-      @inlinable
       mutating func finish(result: Result<Void, any Error>) -> OnFinish {
         let continuations = self.subscriptions.removeSubscribersWithContinuations()
         return .resume(
@@ -442,8 +363,6 @@ struct _BroadcastSequenceStateMachine<Element: Sendable>: Sendable {
           .init(continuations: [], result: .success(()))
         )
       }
-
-      @inlinable
       mutating func next(_ id: _BroadcastSequenceStateMachine<Element>.Subscriptions.ID) -> OnNext {
         // Not streaming, so suspend or remove if the subscription should be dropped.
         guard let index = self.subscriptionsToDrop.firstIndex(of: id) else {
@@ -453,8 +372,6 @@ struct _BroadcastSequenceStateMachine<Element: Sendable>: Sendable {
         self.subscriptionsToDrop.remove(at: index)
         return .return(.init(nextResult: .failure(BroadcastAsyncSequenceError.consumingTooSlow)))
       }
-
-      @inlinable
       mutating func cancel(
         _ id: _BroadcastSequenceStateMachine<Element>.Subscriptions.ID
       ) -> OnCancelSubscription {
@@ -465,8 +382,6 @@ struct _BroadcastSequenceStateMachine<Element: Sendable>: Sendable {
           return .none
         }
       }
-
-      @inlinable
       mutating func setContinuation(
         _ continuation: ConsumerContinuation,
         forSubscription id: _BroadcastSequenceStateMachine<Element>.Subscriptions.ID
@@ -484,13 +399,9 @@ struct _BroadcastSequenceStateMachine<Element: Sendable>: Sendable {
           }
         }
       }
-
-      @inlinable
       mutating func subscribe() -> _BroadcastSequenceStateMachine<Element>.Subscriptions.ID {
         self.subscriptions.subscribe()
       }
-
-      @inlinable
       mutating func invalidateAllSubscriptions() -> OnInvalidateAllSubscriptions {
         // Remove subscriptions with continuations, they need to be failed.
         let continuations = self.subscriptions.removeSubscribersWithContinuations()
@@ -504,8 +415,6 @@ struct _BroadcastSequenceStateMachine<Element: Sendable>: Sendable {
         self.subscriptionsToDrop.append(contentsOf: ids)
         return .resume(consumerContinuations)
       }
-
-      @inlinable
       mutating func dropResources(error: BroadcastAsyncSequenceError) -> OnDropResources {
         let continuations = self.subscriptions.removeSubscribersWithContinuations()
         let consumerContinuations = ConsumerContinuations(
@@ -516,34 +425,24 @@ struct _BroadcastSequenceStateMachine<Element: Sendable>: Sendable {
         return .resume(consumerContinuations, producerContinuations)
       }
     }
-
-    @usableFromInline
     struct Streaming: Sendable {
       /// A deque of elements tagged with IDs.
-      @usableFromInline
       var elements: Elements
       /// The maximum size of the element buffer.
-      @usableFromInline
       let bufferSize: Int
 
       // TODO: (optimisation) one-or-many Deque to avoid allocations in the case of a single writer
       /// Producers which have been suspended.
-      @usableFromInline
       var producers: [(ProducerContinuation, Int)]
       /// The IDs of producers which have been cancelled.
-      @usableFromInline
       var cancelledProducers: [Int]
       /// The next token for a producer.
-      @usableFromInline
       var producerToken: Int
 
       /// Active subscriptions.
-      @usableFromInline
       var subscriptions: _BroadcastSequenceStateMachine<Element>.Subscriptions
       /// Subscriptions to fail and remove when they next request an element.
-      @usableFromInline
       var subscriptionsToDrop: [_BroadcastSequenceStateMachine<Element>.Subscriptions.ID]
-      @inlinable
       init(from state: Initial) {
         self.elements = Elements()
         self.producers = []
@@ -553,8 +452,6 @@ struct _BroadcastSequenceStateMachine<Element: Sendable>: Sendable {
         self.subscriptionsToDrop = []
         self.bufferSize = state.bufferSize
       }
-
-      @inlinable
       init(from state: Subscribed) {
         self.elements = Elements()
         self.producers = []
@@ -564,8 +461,6 @@ struct _BroadcastSequenceStateMachine<Element: Sendable>: Sendable {
         self.subscriptionsToDrop = state.subscriptionsToDrop
         self.bufferSize = state.bufferSize
       }
-
-      @inlinable
       mutating func append(_ element: Element) -> OnYield {
         let onYield: OnYield
         self.elements.append(element)
@@ -629,8 +524,6 @@ struct _BroadcastSequenceStateMachine<Element: Sendable>: Sendable {
 
         return onYield
       }
-
-      @inlinable
       mutating func next(_ id: _BroadcastSequenceStateMachine<Element>.Subscriptions.ID) -> OnNext {
         let onNext: OnNext
 
@@ -702,8 +595,6 @@ struct _BroadcastSequenceStateMachine<Element: Sendable>: Sendable {
 
         return onNext
       }
-
-      @inlinable
       mutating func setContinuation(
         _ continuation: ConsumerContinuation,
         forSubscription id: _BroadcastSequenceStateMachine<Element>.Subscriptions.ID
@@ -721,8 +612,6 @@ struct _BroadcastSequenceStateMachine<Element: Sendable>: Sendable {
           }
         }
       }
-
-      @inlinable
       mutating func cancel(
         _ id: _BroadcastSequenceStateMachine<Element>.Subscriptions.ID
       ) -> OnCancelSubscription {
@@ -733,8 +622,6 @@ struct _BroadcastSequenceStateMachine<Element: Sendable>: Sendable {
           return .none
         }
       }
-
-      @inlinable
       mutating func waitToProduceMore(
         _ continuation: ProducerContinuation,
         token: Int
@@ -756,8 +643,6 @@ struct _BroadcastSequenceStateMachine<Element: Sendable>: Sendable {
 
         return onWaitToProduceMore
       }
-
-      @inlinable
       mutating func cancelProducer(withToken token: Int) -> OnCancelProducer {
         guard let index = self.producers.firstIndex(where: { $0.1 == token }) else {
           self.cancelledProducers.append(token)
@@ -767,8 +652,6 @@ struct _BroadcastSequenceStateMachine<Element: Sendable>: Sendable {
         let (continuation, _) = self.producers.remove(at: index)
         return .resume(continuation, .failure(CancellationError()))
       }
-
-      @inlinable
       mutating func finish(result: Result<Void, any Error>) -> OnFinish {
         let continuations = self.subscriptions.removeSubscribersWithContinuations()
         let producers = self.producers.map { $0.0 }
@@ -778,13 +661,9 @@ struct _BroadcastSequenceStateMachine<Element: Sendable>: Sendable {
           .init(continuations: producers, result: .success(()))
         )
       }
-
-      @inlinable
       mutating func subscribe() -> _BroadcastSequenceStateMachine<Element>.Subscriptions.ID {
         self.subscriptions.subscribe()
       }
-
-      @inlinable
       mutating func invalidateAllSubscriptions() -> OnInvalidateAllSubscriptions {
         // Remove subscriptions with continuations, they need to be failed.
         let continuations = self.subscriptions.removeSubscribersWithContinuations()
@@ -798,8 +677,6 @@ struct _BroadcastSequenceStateMachine<Element: Sendable>: Sendable {
         self.subscriptionsToDrop.append(contentsOf: ids)
         return .resume(consumerContinuations)
       }
-
-      @inlinable
       mutating func dropResources(error: BroadcastAsyncSequenceError) -> OnDropResources {
         let continuations = self.subscriptions.removeSubscribersWithContinuations()
         let consumerContinuations = ConsumerContinuations(
@@ -816,55 +693,39 @@ struct _BroadcastSequenceStateMachine<Element: Sendable>: Sendable {
 
         return .resume(consumerContinuations, producers)
       }
-
-      @inlinable
       func nextSubscriptionIsValid() -> Bool {
         return self.subscriptions.isEmpty && self.elements.lowestID == .initial
       }
     }
-
-    @usableFromInline
     struct Finished: Sendable {
       /// A deque of elements tagged with IDs.
-      @usableFromInline
       var elements: Elements
 
       /// Active subscriptions.
-      @usableFromInline
       var subscriptions: _BroadcastSequenceStateMachine<Element>.Subscriptions
       /// Subscriptions to fail and remove when they next request an element.
-      @usableFromInline
       var subscriptionsToDrop: [_BroadcastSequenceStateMachine<Element>.Subscriptions.ID]
 
       /// The terminating result of the sequence.
-      @usableFromInline
       let result: Result<Void, any Error>
-
-      @inlinable
       init(from state: Initial, result: Result<Void, any Error>) {
         self.elements = Elements()
         self.subscriptions = Subscriptions()
         self.subscriptionsToDrop = []
         self.result = result
       }
-
-      @inlinable
       init(from state: Subscribed, result: Result<Void, any Error>) {
         self.elements = Elements()
         self.subscriptions = state.subscriptions
         self.subscriptionsToDrop = []
         self.result = result
       }
-
-      @inlinable
       init(from state: Streaming, result: Result<Void, any Error>) {
         self.elements = state.elements
         self.subscriptions = state.subscriptions
         self.subscriptionsToDrop = state.subscriptionsToDrop
         self.result = result
       }
-
-      @inlinable
       mutating func next(_ id: _BroadcastSequenceStateMachine<Element>.Subscriptions.ID) -> OnNext {
         let onNext: OnNext
         let onNextForSubscription = self.subscriptions.withMutableElementID(
@@ -913,13 +774,9 @@ struct _BroadcastSequenceStateMachine<Element: Sendable>: Sendable {
 
         return onNext
       }
-
-      @inlinable
       mutating func subscribe() -> _BroadcastSequenceStateMachine<Element>.Subscriptions.ID {
         self.subscriptions.subscribe()
       }
-
-      @inlinable
       mutating func invalidateAllSubscriptions() -> OnInvalidateAllSubscriptions {
         // Remove subscriptions with continuations, they need to be failed.
         let continuations = self.subscriptions.removeSubscribersWithContinuations()
@@ -933,8 +790,6 @@ struct _BroadcastSequenceStateMachine<Element: Sendable>: Sendable {
         self.subscriptionsToDrop.append(contentsOf: ids)
         return .resume(consumerContinuations)
       }
-
-      @inlinable
       mutating func dropResources(error: BroadcastAsyncSequenceError) -> OnDropResources {
         let continuations = self.subscriptions.removeSubscribersWithContinuations()
         let consumerContinuations = ConsumerContinuations(
@@ -945,13 +800,9 @@ struct _BroadcastSequenceStateMachine<Element: Sendable>: Sendable {
         let producers = ProducerContinuations(continuations: [], result: .failure(error))
         return .resume(consumerContinuations, producers)
       }
-
-      @inlinable
       func nextSubscriptionIsValid() -> Bool {
         self.elements.lowestID == .initial
       }
-
-      @inlinable
       mutating func cancel(
         _ id: _BroadcastSequenceStateMachine<Element>.Subscriptions.ID
       ) -> OnCancelSubscription {
@@ -964,16 +815,10 @@ struct _BroadcastSequenceStateMachine<Element: Sendable>: Sendable {
       }
     }
   }
-
-  @usableFromInline
   var _state: State
-
-  @inlinable
   init(bufferSize: Int) {
     self._state = State(bufferSize: bufferSize)
   }
-
-  @inlinable
   var nextSubscriptionIsValid: Bool {
     let isValid: Bool
 
@@ -992,14 +837,10 @@ struct _BroadcastSequenceStateMachine<Element: Sendable>: Sendable {
 
     return isValid
   }
-
-  @usableFromInline
   enum OnInvalidateAllSubscriptions {
     case resume(ConsumerContinuations)
     case none
   }
-
-  @inlinable
   mutating func invalidateAllSubscriptions() -> OnInvalidateAllSubscriptions {
     let onCancel: OnInvalidateAllSubscriptions
 
@@ -1028,16 +869,12 @@ struct _BroadcastSequenceStateMachine<Element: Sendable>: Sendable {
 
     return onCancel
   }
-
-  @usableFromInline
   enum OnYield {
     case none
     case suspend(Int)
     case resume(ConsumerContinuations)
     case throwAlreadyFinished
   }
-
-  @inlinable
   mutating func yield(_ element: Element) -> OnYield {
     let onYield: OnYield
 
@@ -1069,14 +906,10 @@ struct _BroadcastSequenceStateMachine<Element: Sendable>: Sendable {
 
     return onYield
   }
-
-  @usableFromInline
   enum OnFinish {
     case none
     case resume(ConsumerContinuations, ProducerContinuations)
   }
-
-  @inlinable
   mutating func finish(result: Result<Void, any Error>) -> OnFinish {
     let onFinish: OnFinish
 
@@ -1106,17 +939,10 @@ struct _BroadcastSequenceStateMachine<Element: Sendable>: Sendable {
 
     return onFinish
   }
-
-  @usableFromInline
   enum OnNext {
-    @usableFromInline
     struct ReturnAndResumeProducers {
-      @usableFromInline
       var nextResult: Result<Element?, any Error>
-      @usableFromInline
       var producers: ProducerContinuations
-
-      @inlinable
       init(
         nextResult: Result<Element?, any Error>,
         producers: [ProducerContinuation] = [],
@@ -1130,8 +956,6 @@ struct _BroadcastSequenceStateMachine<Element: Sendable>: Sendable {
     case `return`(ReturnAndResumeProducers)
     case suspend
   }
-
-  @inlinable
   mutating func nextElement(
     forSubscriber id: _BroadcastSequenceStateMachine<Element>.Subscriptions.ID
   ) -> OnNext {
@@ -1163,14 +987,10 @@ struct _BroadcastSequenceStateMachine<Element: Sendable>: Sendable {
 
     return onNext
   }
-
-  @usableFromInline
   enum OnSetContinuation {
     case none
     case resume(ConsumerContinuation, Result<Element?, any Error>, ProducerContinuations?)
   }
-
-  @inlinable
   mutating func setContinuation(
     _ continuation: ConsumerContinuation,
     forSubscription id: _BroadcastSequenceStateMachine<Element>.Subscriptions.ID
@@ -1202,14 +1022,10 @@ struct _BroadcastSequenceStateMachine<Element: Sendable>: Sendable {
 
     return onSetContinuation
   }
-
-  @usableFromInline
   enum OnCancelSubscription {
     case none
     case resume(ConsumerContinuation, Result<Element?, any Error>)
   }
-
-  @inlinable
   mutating func cancelSubscription(
     withID id: _BroadcastSequenceStateMachine<Element>.Subscriptions.ID
   ) -> OnCancelSubscription {
@@ -1242,13 +1058,9 @@ struct _BroadcastSequenceStateMachine<Element: Sendable>: Sendable {
 
     return onCancel
   }
-
-  @usableFromInline
   enum OnSubscribe {
     case subscribed(_BroadcastSequenceStateMachine<Element>.Subscriptions.ID)
   }
-
-  @inlinable
   mutating func subscribe() -> _BroadcastSequenceStateMachine<Element>.Subscriptions.ID {
     let id: _BroadcastSequenceStateMachine<Element>.Subscriptions.ID
 
@@ -1280,14 +1092,10 @@ struct _BroadcastSequenceStateMachine<Element: Sendable>: Sendable {
 
     return id
   }
-
-  @usableFromInline
   enum OnWaitToProduceMore {
     case none
     case resume(ProducerContinuation, Result<Void, any Error>)
   }
-
-  @inlinable
   mutating func waitToProduceMore(
     continuation: ProducerContinuation,
     token: Int
@@ -1313,11 +1121,7 @@ struct _BroadcastSequenceStateMachine<Element: Sendable>: Sendable {
 
     return onWaitToProduceMore
   }
-
-  @usableFromInline
   typealias OnCancelProducer = OnWaitToProduceMore
-
-  @inlinable
   mutating func cancelProducer(withToken token: Int) -> OnCancelProducer {
     let onCancelProducer: OnCancelProducer
 
@@ -1341,14 +1145,10 @@ struct _BroadcastSequenceStateMachine<Element: Sendable>: Sendable {
 
     return onCancelProducer
   }
-
-  @usableFromInline
   enum OnDropResources {
     case none
     case resume(ConsumerContinuations, ProducerContinuations)
   }
-
-  @inlinable
   mutating func dropResources() -> OnDropResources {
     let error = BroadcastAsyncSequenceError.productionAlreadyFinished
     let onDrop: OnDropResources
@@ -1388,15 +1188,10 @@ extension _BroadcastSequenceStateMachine {
   ///
   /// Identifiers are assigned when elements are added to the collection and are monotonically
   /// increasing. If element 'A' is added before element 'B' then 'A' will have a lower ID than 'B'.
-  @usableFromInline
   struct Elements: Sendable {
     /// The ID of an element
-    @usableFromInline
     struct ID: Hashable, Sendable, Comparable, Strideable {
-      @usableFromInline
       private(set) var rawValue: Int
-
-      @usableFromInline
       static var initial: Self {
         ID(id: 0)
       }
@@ -1404,63 +1199,40 @@ extension _BroadcastSequenceStateMachine {
       private init(id: Int) {
         self.rawValue = id
       }
-
-      @inlinable
       mutating func formNext() {
         self.rawValue += 1
       }
-
-      @inlinable
       func next() -> Self {
         var copy = self
         copy.formNext()
         return copy
       }
-
-      @inlinable
       func distance(to other: Self) -> Int {
         other.rawValue - self.rawValue
       }
-
-      @inlinable
       func advanced(by n: Int) -> Self {
         var copy = self
         copy.rawValue += n
         return copy
       }
-
-      @inlinable
       static func < (lhs: Self, rhs: Self) -> Bool {
         lhs.rawValue < rhs.rawValue
       }
     }
-
-    @usableFromInline
     struct _IdentifiableElement: Sendable {
-      @usableFromInline
       var element: Element
-      @usableFromInline
       var id: ID
-
-      @inlinable
       init(element: Element, id: ID) {
         self.element = element
         self.id = id
       }
     }
-
-    @usableFromInline
     var _elements: Deque<_IdentifiableElement>
-    @usableFromInline
     var _nextID: ID
-
-    @inlinable
     init() {
       self._nextID = .initial
       self._elements = []
     }
-
-    @inlinable
     mutating func nextElementID() -> ID {
       let id = self._nextID
       self._nextID.formNext()
@@ -1468,36 +1240,28 @@ extension _BroadcastSequenceStateMachine {
     }
 
     /// The highest ID of the stored elements; `nil` if there are no elements.
-    @inlinable
     var highestID: ID? { self._elements.last?.id }
 
     /// The lowest ID of the stored elements; `nil` if there are no elements.
-    @inlinable
     var lowestID: ID? { self._elements.first?.id }
 
     /// The number of stored elements.
-    @inlinable
     var count: Int { self._elements.count }
 
     /// Whether there are no stored elements.
-    @inlinable
     var isEmpty: Bool { self._elements.isEmpty }
 
     /// Appends an element to the collection.
-    @inlinable
     mutating func append(_ element: Element) {
       self._elements.append(_IdentifiableElement(element: element, id: self.nextElementID()))
     }
 
     /// Removes the first element from the collection.
     @discardableResult
-    @inlinable
     mutating func removeFirst() -> Element {
       let removed = self._elements.removeFirst()
       return removed.element
     }
-
-    @usableFromInline
     enum ElementLookup {
       /// The element was found in the collection.
       case found(Element)
@@ -1510,7 +1274,6 @@ extension _BroadcastSequenceStateMachine {
     /// Lookup the element with the given ID.
     ///
     /// - Parameter id: The ID of the element to lookup.
-    @inlinable
     mutating func lookupElement(withID id: ID) -> ElementLookup {
       guard let low = self.lowestID, let high = self.highestID else {
         // Must be empty.
@@ -1540,46 +1303,30 @@ extension _BroadcastSequenceStateMachine {
 @available(gRPCSwift 2.0, *)
 extension _BroadcastSequenceStateMachine {
   /// A collection of subscriptions.
-  @usableFromInline
   struct Subscriptions: Sendable {
-    @usableFromInline
     struct ID: Hashable, Sendable {
-      @usableFromInline
       private(set) var rawValue: Int
-
-      @inlinable
       init() {
         self.rawValue = 0
       }
-
-      @inlinable
       mutating func formNext() {
         self.rawValue += 1
       }
-
-      @inlinable
       func next() -> Self {
         var copy = self
         copy.formNext()
         return copy
       }
     }
-
-    @usableFromInline
     struct _Subscriber: Sendable {
       /// The ID of the subscriber.
-      @usableFromInline
       var id: ID
 
       /// The ID of the next element the subscriber will consume.
-      @usableFromInline
       var nextElementID: _BroadcastSequenceStateMachine<Element>.Elements.ID
 
       /// A continuation which which will be resumed when the next element becomes available.
-      @usableFromInline
       var continuation: ConsumerContinuation?
-
-      @inlinable
       init(
         id: ID,
         nextElementID: _BroadcastSequenceStateMachine<Element>.Elements.ID,
@@ -1595,7 +1342,6 @@ extension _BroadcastSequenceStateMachine {
       /// The next element ID is advanced if a contination exists.
       ///
       /// - Returns: The continuation, if one existed.
-      @inlinable
       mutating func takeContinuation() -> ConsumerContinuation? {
         guard let continuation = self.continuation else { return nil }
         self.continuation = nil
@@ -1603,30 +1349,22 @@ extension _BroadcastSequenceStateMachine {
         return continuation
       }
     }
-
-    @usableFromInline
     var _subscribers: [_Subscriber]
-    @usableFromInline
     var _nextSubscriberID: ID
-
-    @inlinable
     init() {
       self._subscribers = []
       self._nextSubscriberID = ID()
     }
 
     /// Returns the number of subscribers.
-    @inlinable
     var count: Int { self._subscribers.count }
 
     /// Returns whether the collection is empty.
-    @inlinable
     var isEmpty: Bool { self._subscribers.isEmpty }
 
     /// Adds a new subscriber and returns its unique ID.
     ///
     /// - Returns: The ID of the new subscriber.
-    @inlinable
     mutating func subscribe() -> ID {
       let id = self._nextSubscriberID
       self._nextSubscriberID.formNext()
@@ -1642,7 +1380,6 @@ extension _BroadcastSequenceStateMachine {
     ///      a boolean indicating whether the subscriber should be removed.
     /// - Returns: The result returned from the closure or `nil` if no subscriber exists with the
     ///     given ID.
-    @inlinable
     mutating func withMutableElementID<R>(
       forSubscriber id: ID,
       _ body: (
@@ -1662,7 +1399,6 @@ extension _BroadcastSequenceStateMachine {
     ///   - continuation: The continuation to set.
     ///   - id: The ID of the subscriber.
     /// - Returns: A boolean indicating whether the continuation was set or not.
-    @inlinable
     mutating func setContinuation(
       _ continuation: ConsumerContinuation,
       forSubscriber id: ID
@@ -1677,7 +1413,6 @@ extension _BroadcastSequenceStateMachine {
     }
 
     /// Returns an array of subscriber IDs which are whose next element ID is `id`.
-    @inlinable
     func subscribers(
       withElementID id: _BroadcastSequenceStateMachine<Element>.Elements.ID
     ) -> [ID] {
@@ -1692,7 +1427,6 @@ extension _BroadcastSequenceStateMachine {
     /// - Parameter id: The ID of the subscriber to remove.
     /// - Returns: A tuple indicating whether a subscriber was removed and any continuation
     ///     associated with the subscriber.
-    @inlinable
     mutating func removeSubscriber(withID id: ID) -> (Bool, ConsumerContinuation?) {
       guard let index = self._subscribers.firstIndex(where: { $0.id == id }) else {
         return (false, nil)
@@ -1704,7 +1438,6 @@ extension _BroadcastSequenceStateMachine {
     }
 
     /// Remove all subscribers in the given array of IDs.
-    @inlinable
     mutating func removeAllSubscribers(in idsToRemove: [ID]) {
       self._subscribers.removeAll {
         idsToRemove.contains($0.id)
@@ -1712,7 +1445,6 @@ extension _BroadcastSequenceStateMachine {
     }
 
     /// Remove all subscribers and return their IDs.
-    @inlinable
     mutating func removeAllSubscribers() -> [ID] {
       let subscribers = self._subscribers.map { $0.id }
       self._subscribers.removeAll()
@@ -1720,7 +1452,6 @@ extension _BroadcastSequenceStateMachine {
     }
 
     /// Returns any continuations set on subscribers, unsetting at the same time.
-    @inlinable
     mutating func takeContinuations() -> _OneOrMany<ConsumerContinuation>? {
       // Avoid allocs if there's only one subscriber.
       let count = self._countPendingContinuations()
@@ -1752,7 +1483,6 @@ extension _BroadcastSequenceStateMachine {
     }
 
     /// Removes all subscribers which have continuations and return their continuations.
-    @inlinable
     mutating func removeSubscribersWithContinuations() -> _OneOrMany<ConsumerContinuation> {
       // Avoid allocs if there's only one subscriber.
       let count = self._countPendingContinuations()
@@ -1789,8 +1519,6 @@ extension _BroadcastSequenceStateMachine {
 
       return result
     }
-
-    @inlinable
     func _countPendingContinuations() -> Int {
       return self._subscribers.reduce(into: 0) { count, subscription in
         if subscription.continuation != nil {
@@ -1804,7 +1532,6 @@ extension _BroadcastSequenceStateMachine {
 @available(gRPCSwift 2.0, *)
 extension _BroadcastSequenceStateMachine {
   // TODO: tiny array
-  @usableFromInline
   enum _OneOrMany<Value> {
     case one(Value)
     case many([Value])

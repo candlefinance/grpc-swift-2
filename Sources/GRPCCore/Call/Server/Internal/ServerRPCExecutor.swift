@@ -15,7 +15,6 @@
  */
 
 @available(gRPCSwift 2.0, *)
-@usableFromInline
 struct ServerRPCExecutor {
   /// Executes an RPC using the provided handler.
   ///
@@ -27,7 +26,6 @@ struct ServerRPCExecutor {
   ///   - interceptors: Server interceptors to apply to this RPC.  The
   ///       interceptors will be called in the order of the array.
   ///   - handler: A handler which turns the request into a response.
-  @inlinable
   static func execute<Input, Output, Bytes: GRPCContiguousBytes>(
     context: ServerContext,
     stream: RPCStream<
@@ -65,8 +63,6 @@ struct ServerRPCExecutor {
       await stream.outbound.finish()
     }
   }
-
-  @inlinable
   static func _execute<Input, Output, Bytes: GRPCContiguousBytes>(
     context: ServerContext,
     metadata: Metadata,
@@ -105,8 +101,6 @@ struct ServerRPCExecutor {
       )
     }
   }
-
-  @inlinable
   static func _processRPCWithTimeout<Input, Output, Bytes: GRPCContiguousBytes>(
     timeout: Duration,
     context: ServerContext,
@@ -146,8 +140,6 @@ struct ServerRPCExecutor {
       group.cancelAll()
     }
   }
-
-  @inlinable
   static func _processRPC<Input, Output, Bytes: GRPCContiguousBytes>(
     context: ServerContext,
     metadata: Metadata,
@@ -230,8 +222,6 @@ struct ServerRPCExecutor {
     try? await outbound.write(.status(status, metadata))
     await outbound.finish()
   }
-
-  @inlinable
   static func _waitForFirstRequestPart<Bytes: GRPCContiguousBytes>(
     inbound: RPCAsyncSequence<RPCRequestPart<Bytes>, any Error>
   ) async -> OnFirstRequestPart<Bytes> {
@@ -270,8 +260,6 @@ struct ServerRPCExecutor {
 
     return onFirstRequestPart
   }
-
-  @usableFromInline
   enum OnFirstRequestPart<Bytes: GRPCContiguousBytes> {
     case process(
       Metadata,
@@ -279,8 +267,6 @@ struct ServerRPCExecutor {
     )
     case reject(RPCError)
   }
-
-  @usableFromInline
   enum ServerExecutorTask: Sendable {
     case timedOut(Result<Void, any Error>)
     case executed
@@ -289,7 +275,6 @@ struct ServerRPCExecutor {
 
 @available(gRPCSwift 2.0, *)
 extension ServerRPCExecutor {
-  @inlinable
   static func _intercept<Input, Output>(
     request: StreamingServerRequest<Input>,
     context: ServerContext,
@@ -306,8 +291,6 @@ extension ServerRPCExecutor {
       finally: finally
     )
   }
-
-  @inlinable
   static func _intercept<Input, Output>(
     request: StreamingServerRequest<Input>,
     context: ServerContext,

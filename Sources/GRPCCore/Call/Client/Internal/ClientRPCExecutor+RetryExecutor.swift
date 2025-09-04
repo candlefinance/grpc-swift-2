@@ -16,7 +16,6 @@
 
 @available(gRPCSwift 2.0, *)
 extension ClientRPCExecutor {
-  @usableFromInline
   struct RetryExecutor<
     Transport: ClientTransport,
     Input: Sendable,
@@ -24,22 +23,13 @@ extension ClientRPCExecutor {
     Serializer: MessageSerializer,
     Deserializer: MessageDeserializer
   >: Sendable where Serializer.Message == Input, Deserializer.Message == Output {
-    @usableFromInline
     let transport: Transport
-    @usableFromInline
     let policy: RetryPolicy
-    @usableFromInline
     let deadline: ContinuousClock.Instant?
-    @usableFromInline
     let interceptors: [any ClientInterceptor]
-    @usableFromInline
     let serializer: Serializer
-    @usableFromInline
     let deserializer: Deserializer
-    @usableFromInline
     let bufferSize: Int
-
-    @inlinable
     init(
       transport: Transport,
       policy: RetryPolicy,
@@ -62,7 +52,6 @@ extension ClientRPCExecutor {
 
 @available(gRPCSwift 2.0, *)
 extension ClientRPCExecutor.RetryExecutor {
-  @inlinable
   func execute<R: Sendable>(
     request: StreamingClientRequest<Input>,
     method: MethodDescriptor,
@@ -199,8 +188,6 @@ extension ClientRPCExecutor.RetryExecutor {
 
     return try result.get()
   }
-
-  @inlinable
   func executeAttempt<R: Sendable, Bytes: GRPCContiguousBytes>(
     context: ClientContext,
     stream: RPCStream<
@@ -313,7 +300,6 @@ extension ClientRPCExecutor.RetryExecutor {
 }
 
 @available(gRPCSwift 2.0, *)
-@usableFromInline
 enum _RetryExecutorTask<R: Sendable>: Sendable {
   case timedOut(Result<Void, any Error>)
   case handledResponse(Result<R, any Error>)

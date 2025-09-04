@@ -18,7 +18,6 @@ public import Synchronization  // should be @usableFromInline
 
 /// An `AsyncSequence` which wraps an existing async iterator.
 @available(gRPCSwift 2.0, *)
-@usableFromInline
 final class UncheckedAsyncIteratorSequence<
   Base: AsyncIteratorProtocol
 >: AsyncSequence, @unchecked Sendable {
@@ -31,40 +30,25 @@ final class UncheckedAsyncIteratorSequence<
   // the first value and then decides what to do. If it continues processing the RPC it uses this
   // wrapper type to turn the iterator back into an async sequence and then drops the iterator on
   // the floor so that there is only a single consumer of the original source.
-
-  @usableFromInline
   typealias Element = Base.Element
 
   /// The base iterator.
-  @usableFromInline
   private(set) var base: Base
 
   /// Set to `true` when an iterator has been made.
-  @usableFromInline
   let _hasMadeIterator = Atomic(false)
-
-  @inlinable
   init(_ base: Base) {
     self.base = base
   }
-
-  @usableFromInline
   struct AsyncIterator: AsyncIteratorProtocol {
-    @usableFromInline
     private(set) var base: Base
-
-    @inlinable
     init(base: Base) {
       self.base = base
     }
-
-    @inlinable
     mutating func next() async throws -> Element? {
       try await self.base.next()
     }
   }
-
-  @inlinable
   func makeAsyncIterator() -> AsyncIterator {
     let (exchanged, original) = self._hasMadeIterator.compareExchange(
       expected: false,

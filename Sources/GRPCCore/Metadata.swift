@@ -268,15 +268,12 @@ extension Metadata: RandomAccessCollection {
   public typealias Element = (key: String, value: Value)
 
   public struct Index: Comparable, Sendable {
-    @usableFromInline
     let _base: Array<Element>.Index
 
-    @inlinable
     init(_base: Array<Element>.Index) {
       self._base = _base
     }
 
-    @inlinable
     public static func < (lhs: Index, rhs: Index) -> Bool {
       return lhs._base < rhs._base
     }

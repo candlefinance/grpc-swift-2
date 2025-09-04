@@ -72,7 +72,6 @@ public struct Status: @unchecked Sendable, Hashable {
   }
 
   /// A status with code ``Code-swift.struct/ok`` and an empty message.
-  @usableFromInline
   internal static let ok = Status(storage: Storage(code: .ok, message: ""))
 }
 

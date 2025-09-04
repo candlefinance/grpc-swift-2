@@ -17,13 +17,11 @@
 @available(gRPCSwift 2.0, *)
 extension RPCWriter {
   public struct Closable: ClosableRPCWriterProtocol {
-    @usableFromInline
     let writer: any ClosableRPCWriterProtocol<Element>
 
     /// Creates an ``RPCWriter`` by wrapping the `other` writer.
     ///
     /// - Parameter other: The writer to wrap.
-    @inlinable
     public init(wrapping other: some ClosableRPCWriterProtocol<Element>) {
       self.writer = other
     }
@@ -34,7 +32,6 @@ extension RPCWriter {
     /// to exert backpressure on callers.
     ///
     /// - Parameter element: The element to write.
-    @inlinable
     public func write(_ element: Element) async throws {
       try await self.writer.write(element)
     }
@@ -45,7 +42,6 @@ extension RPCWriter {
     /// to exert backpressure on callers.
     ///
     /// - Parameter elements: The elements to write.
-    @inlinable
     public func write(contentsOf elements: some Sequence<Element>) async throws {
       try await self.writer.write(contentsOf: elements)
     }
@@ -54,7 +50,6 @@ extension RPCWriter {
     ///
     /// All writes after ``finish()`` has been called should result in an error
     /// being thrown.
-    @inlinable
     public func finish() async {
       await self.writer.finish()
     }
@@ -63,7 +58,6 @@ extension RPCWriter {
     ///
     /// All writes after ``finish(throwing:)`` has been called should result in an error
     /// being thrown.
-    @inlinable
     public func finish(throwing error: any Error) async {
       await self.writer.finish(throwing: error)
     }

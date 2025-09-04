@@ -13,34 +13,22 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
-@usableFromInline
 @available(gRPCSwift 2.0, *)
 struct SerializingRPCWriter<
   Base: RPCWriterProtocol<Bytes>,
   Bytes: GRPCContiguousBytes,
   Serializer: MessageSerializer
 >: RPCWriterProtocol where Serializer.Message: Sendable {
-  @usableFromInline
   typealias Element = Serializer.Message
-
-  @usableFromInline
   let base: Base
-  @usableFromInline
   let serializer: Serializer
-
-  @inlinable
   init(serializer: Serializer, base: Base) {
     self.serializer = serializer
     self.base = base
   }
-
-  @inlinable
   func write(_ element: Element) async throws {
     try await self.base.write(self.serializer.serialize(element))
   }
-
-  @inlinable
   func write(contentsOf elements: some Sequence<Serializer.Message>) async throws {
     let requestParts = try elements.map { message in
       try self.serializer.serialize(message) as Bytes
@@ -52,7 +40,6 @@ struct SerializingRPCWriter<
 
 @available(gRPCSwift 2.0, *)
 extension RPCWriter {
-  @inlinable
   static func serializing(
     into writer: some RPCWriterProtocol<[UInt8]>,
     with serializer: some MessageSerializer<Element>

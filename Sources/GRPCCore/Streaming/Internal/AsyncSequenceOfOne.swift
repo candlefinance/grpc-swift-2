@@ -17,14 +17,12 @@
 @available(gRPCSwift 2.0, *)
 extension RPCAsyncSequence {
   /// Returns an ``RPCAsyncSequence`` containing just the given element.
-  @inlinable
   static func one(_ element: Element) -> Self {
     let source = AsyncSequenceOfOne<Element, Failure>(result: .success(element))
     return RPCAsyncSequence(wrapping: source)
   }
 
   /// Returns an ``RPCAsyncSequence`` throwing the given error.
-  @inlinable
   static func throwing(_ error: Failure) -> Self {
     let source = AsyncSequenceOfOne<Element, Failure>(result: .failure(error))
     return RPCAsyncSequence(wrapping: source)
@@ -32,33 +30,20 @@ extension RPCAsyncSequence {
 }
 
 /// An `AsyncSequence` of a single value.
-@usableFromInline
 @available(gRPCSwift 2.0, *)
 struct AsyncSequenceOfOne<Element: Sendable, Failure: Error>: AsyncSequence, Sendable {
-  @usableFromInline
   let result: Result<Element, Failure>
-
-  @inlinable
   init(result: Result<Element, Failure>) {
     self.result = result
   }
-
-  @inlinable
   func makeAsyncIterator() -> AsyncIterator {
     AsyncIterator(result: self.result)
   }
-
-  @usableFromInline
   struct AsyncIterator: AsyncIteratorProtocol {
-    @usableFromInline
     private(set) var result: Result<Element, Failure>?
-
-    @inlinable
     init(result: Result<Element, Failure>) {
       self.result = result
     }
-
-    @inlinable
     mutating func next(
       isolation actor: isolated (any Actor)?
     ) async throws(Failure) -> Element? {
@@ -67,8 +52,6 @@ struct AsyncSequenceOfOne<Element: Sendable, Failure: Error>: AsyncSequence, Sen
       self.result = nil
       return try result.get()
     }
-
-    @inlinable
     mutating func next() async throws -> Element? {
       try await self.next(isolation: nil)
     }

@@ -36,9 +36,7 @@
 ///    want to be served.
 @available(gRPCSwift 2.0, *)
 public struct RPCRouter<Transport: ServerTransport>: Sendable {
-  @usableFromInline
   struct RPCHandler: Sendable {
-    @usableFromInline
     let _fn:
       @Sendable (
         _ stream: RPCStream<
@@ -48,8 +46,6 @@ public struct RPCRouter<Transport: ServerTransport>: Sendable {
         _ context: ServerContext,
         _ interceptors: [any ServerInterceptor]
       ) async -> Void
-
-    @inlinable
     init<Input, Output>(
       method: MethodDescriptor,
       deserializer: some MessageDeserializer<Input>,
@@ -70,8 +66,6 @@ public struct RPCRouter<Transport: ServerTransport>: Sendable {
         )
       }
     }
-
-    @inlinable
     func handle(
       stream: RPCStream<
         RPCAsyncSequence<RPCRequestPart<Transport.Bytes>, any Error>,
@@ -83,8 +77,6 @@ public struct RPCRouter<Transport: ServerTransport>: Sendable {
       await self._fn(stream, context, interceptors)
     }
   }
-
-  @usableFromInline
   private(set) var handlers:
     [MethodDescriptor: (handler: RPCHandler, interceptors: [any ServerInterceptor])]
 
@@ -120,7 +112,6 @@ public struct RPCRouter<Transport: ServerTransport>: Sendable {
   ///   - deserializer: A deserializer to deserialize input messages received from the client.
   ///   - serializer: A serializer to serialize output messages to send to the client.
   ///   - handler: The function which handles the request and returns a response.
-  @inlinable
   public mutating func registerHandler<Input: Sendable, Output: Sendable>(
     forMethod descriptor: MethodDescriptor,
     deserializer: some MessageDeserializer<Input>,
@@ -156,7 +147,6 @@ public struct RPCRouter<Transport: ServerTransport>: Sendable {
   ///    only call this method _after_ you have registered all handlers.
   /// - Parameter pipeline: The interceptor pipeline operations to register to all currently-registered handlers. The order of the
   ///  interceptors matters.
-  @inlinable
   public mutating func registerInterceptors(
     pipeline: [ConditionalInterceptor<any ServerInterceptor>]
   ) {

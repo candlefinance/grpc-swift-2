@@ -15,7 +15,6 @@
  */
 
 @available(gRPCSwift 2.0, *)
-@usableFromInline
 enum ClientRPCExecutor {
   /// Execute the request and handle its response.
   ///
@@ -31,7 +30,6 @@ enum ClientRPCExecutor {
   ///   - handler: A closure for handling the response. Once the closure returns, any resources from
   ///       the RPC will be torn down.
   /// - Returns: The result returns from the `handler`.
-  @inlinable
   static func execute<Input: Sendable, Output: Sendable, Result: Sendable>(
     request: StreamingClientRequest<Input>,
     method: MethodDescriptor,
@@ -114,7 +112,7 @@ extension ClientRPCExecutor {
   ///       interceptors will be called in the order of the array.
   ///   - stream: The stream to excecute the RPC on.
   /// - Returns: The deserialized response.
-  @inlinable  // would be private
+  // would be private
   static func _execute<Input: Sendable, Output: Sendable, Bytes: GRPCContiguousBytes>(
     in group: inout TaskGroup<Void>,
     context: ClientContext,
@@ -158,8 +156,6 @@ extension ClientRPCExecutor {
       }
     }
   }
-
-  @inlinable
   static func _intercept<Input, Output>(
     in group: inout TaskGroup<Void>,
     request: StreamingClientRequest<Input>,

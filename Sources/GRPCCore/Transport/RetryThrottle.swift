@@ -114,7 +114,6 @@ public final class RetryThrottle: Sendable {
   }
 
   /// Records a success, adding a token to the throttle.
-  @usableFromInline
   func recordSuccess() {
     self.scaledTokensAvailable.withLock { value in
       value = min(self.scaledMaxTokens, value &+ self.scaledTokenRatio)
@@ -123,7 +122,6 @@ public final class RetryThrottle: Sendable {
 
   /// Records a failure, removing tokens from the throttle.
   /// - Returns: Whether retries will now be throttled.
-  @usableFromInline
   @discardableResult
   func recordFailure() -> Bool {
     self.scaledTokensAvailable.withLock { value in
