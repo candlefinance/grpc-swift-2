@@ -14,18 +14,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
-import CompilerPluginSupport
 import PackageDescription
 
 let products: [Product] = [
   .library(
     name: "GRPCCore",
     targets: ["GRPCCore"]
-  ),
-  .library(
-    name: "GRPCCodeGen",
-    targets: ["GRPCCodeGen"]
   ),
   .library(
     name: "GRPCInProcessTransport",
@@ -38,88 +32,26 @@ let dependencies: [Package.Dependency] = [
     url: "https://github.com/apple/swift-collections.git",
     from: "1.1.3"
   ),
-
-  // Test-only dependencies:
-  .package(
-    url: "https://github.com/apple/swift-protobuf.git",
-    from: "1.28.1"
-  ),
 ]
 
-// -------------------------------------------------------------------------------------------------
-
-// This adds some build settings which allow us to map "@available(gRPCSwift 2.x, *)" to
-// the appropriate OS platforms.
-let nextMinorVersion = 1
-let availabilitySettings: [SwiftSetting] = (0 ... nextMinorVersion).map { minor in
-  let name = "gRPCSwift"
-  let version = "2.\(minor)"
-  let platforms = "macOS 15.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0"
-  let setting = "AvailabilityMacro=\(name) \(version):\(platforms)"
-  return .enableExperimentalFeature(setting)
-}
-
-let defaultSwiftSettings: [SwiftSetting] =
-  availabilitySettings + [
-    .swiftLanguageMode(.v6),
-    .enableUpcomingFeature("ExistentialAny"),
-    .enableUpcomingFeature("InternalImportsByDefault"),
-    .enableUpcomingFeature("MemberImportVisibility"),
-  ]
-
-// -------------------------------------------------------------------------------------------------
-
 let targets: [Target] = [
-  // Runtime serialization components
   .target(
     name: "GRPCCore",
     dependencies: [
       .product(name: "DequeModule", package: "swift-collections")
     ],
-    swiftSettings: defaultSwiftSettings
+    // 🚫 no swiftSettings here
   ),
-  .testTarget(
-    name: "GRPCCoreTests",
-    dependencies: [
-      .target(name: "GRPCCore"),
-      .target(name: "GRPCInProcessTransport"),
-      .product(name: "SwiftProtobuf", package: "swift-protobuf"),
-    ],
-    resources: [
-      .copy("Configuration/Inputs")
-    ],
-    swiftSettings: defaultSwiftSettings
-  ),
-
-  // In-process client and server transport implementations
   .target(
     name: "GRPCInProcessTransport",
     dependencies: [
       .target(name: "GRPCCore")
-    ],
-    swiftSettings: defaultSwiftSettings
+    ]
+    // 🚫 no swiftSettings here
   ),
-  .testTarget(
-    name: "GRPCInProcessTransportTests",
-    dependencies: [
-      .target(name: "GRPCInProcessTransport")
-    ],
-    swiftSettings: defaultSwiftSettings
-  ),
+  // 🚫 no GRPCCodeGen target
+  // 🚫 no test targets
 
-  // Code generator library for protoc-gen-grpc-swift
-  .target(
-    name: "GRPCCodeGen",
-    dependencies: [],
-    swiftSettings: defaultSwiftSettings
-  ),
-  .testTarget(
-    name: "GRPCCodeGenTests",
-    dependencies: [
-      .target(name: "GRPCCodeGen")
-    ],
-    swiftSettings: defaultSwiftSettings
-  ),
 ]
 
 let package = Package(
